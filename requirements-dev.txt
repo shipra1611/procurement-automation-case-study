@@ -1,0 +1,4 @@
+# The Python engines use only the standard library (Python 3.10 or newer).
+# DuckDB is needed for the SQL demonstrations and their tests.
+pytest>=8
+duckdb>=1.1

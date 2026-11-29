@@ -1,0 +1,51 @@
+flowchart TB
+    accTitle: Overall platform architecture
+    accDescr: Purchase orders move from external sources through ingestion, processing, validation, notification, approval, order execution, fulfilment and analytics.
+
+    SRC["PO sources<br/>portals, APIs, email, files"]:::external
+
+    subgraph ING["1. Ingestion"]
+        COL["Python collectors<br/>scheduled cloud jobs"]
+        PIPE["Managed data pipeline<br/>and mailbox scripts"]:::external
+    end
+
+    subgraph DATA["2. Data processing in Snowflake"]
+        LAND[("Landing tables")]
+        RAW["Flow B: PO_RAW<br/>unified PO lines"]
+        EXP["Flow A: checks on synced order data,<br/>expected vs punched lines"]
+        REF[("Reference data<br/>SKU, product, zone, customer")]
+    end
+
+    subgraph VAL["3. Validation"]
+        ENGINE["Validation Engine<br/>SQL views"]
+        SNAP[("Validation snapshots")]
+    end
+
+    NOTIFY["4. Notification jobs"]
+    OPS(["Operations team"]):::human
+    APPROVE["5. Approval service<br/>Flow B and amended POs"]
+    EE["6. Order execution<br/>EasyEcom API"]:::external
+    FUL["7. Fulfilment<br/>warehouses"]:::external
+    TRACK["8. Operational Tracking<br/>and analytics"]
+
+    CMS["Customer Master resolver<br/>shadow mode"]
+    SHADOW[("Shadow results<br/>not read by live flows")]
+
+    SRC --> COL --> LAND
+    SRC --> PIPE --> LAND
+    PIPE --> REF
+    LAND --> RAW --> ENGINE
+    LAND --> EXP --> NOTIFY
+    REF --> ENGINE
+    ENGINE --> SNAP --> NOTIFY
+    NOTIFY -->|email| OPS
+    OPS -->|"confirm Punch or Reject"| APPROVE
+    APPROVE -->|"create order"| EE
+    OPS -->|"Flow A: manual punch"| EE
+    EE --> FUL
+    EE -->|"scheduled order sync"| TRACK
+    TRACK -.->|"punch history"| CMS
+    CMS -.-> SHADOW
+
+    classDef external fill:#f4f4f4,stroke:#666,stroke-dasharray:5 3,color:#111
+    classDef human fill:#fff3cd,stroke:#8a6d1d,color:#111

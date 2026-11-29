@@ -1,0 +1,24 @@
+{
+  "_notice": "Entirely fictional data created for this demonstration.",
+  "channel": "marketplace-a",
+  "po_number": " demo-po-0001 ",
+  "po_date": "2030-01-15",
+  "ship_to": "DEMO-HUB-N1",
+  "tax_registration_on_po": "DEMO-REG-NORTH",
+  "lines": [
+    {
+      "channel_sku": "mka-1001",
+      "description": "Aurora Face Serum (fictional)",
+      "quantity": "40",
+      "mrp": "500.00",
+      "unit_price": "375.00"
+    },
+    {
+      "channel_sku": "mka-1002",
+      "description": "Cedar Body Lotion (fictional)",
+      "quantity": 60,
+      "mrp": "300.00",
+      "unit_price": "179.00"
+    }
+  ]
+}

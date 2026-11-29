@@ -1,0 +1,42 @@
+flowchart TB
+    accTitle: Flow B architecture
+    accDescr: Flow B normalises marketplace purchase orders, validates them, requests human approval and punches approved orders through the EasyEcom API.
+
+    MK["Marketplace sources<br/>Marketplace A to F"]:::external
+    ING["Collectors and feeds"]
+    OPS(["Approver"]):::human
+    EE["EasyEcom API"]:::external
+
+    subgraph SF["Snowflake"]
+        LAND[("Per-channel landing tables")]
+        RAW["PO_RAW<br/>one row per PO line"]
+        REF[("SKU mapper, product master,<br/>zone and customer references,<br/>tax registration check log")]
+        LIVE["Validation Engine<br/>live view"]
+        SNAP[("Validation snapshot<br/>refreshed every 15 minutes<br/>in operating hours")]
+        TOK[("Approval tokens")]
+        ORD[("Order copy from API")]
+    end
+
+    NOTIFY["Notify job<br/>four runs a day"]
+    SVC["Approval service<br/>confirmation page"]
+    CHECK["Punch alert job<br/>quantities and line items"]
+    TRACK["Dashboard and PO tracking sheet"]
+
+    MK --> ING --> LAND --> RAW --> LIVE
+    REF --> LIVE
+    LIVE --> SNAP --> NOTIFY
+    NOTIFY <-->|"skip tokened POs,<br/>create PENDING token"| TOK
+    NOTIFY -->|"Ready or Exception email"| OPS
+    OPS -->|"open link, confirm"| SVC
+    SVC <-->|"check and resolve token"| TOK
+    SNAP --> SVC
+    SVC -->|"Punch: create order"| EE
+    EE -->|"hourly order sync"| ORD
+    ORD --> CHECK
+    RAW --> CHECK
+    ORD --> TRACK
+    SNAP --> TRACK
+    CHECK -->|"on difference"| ALERT["Alert email to operations"]
+
+    classDef external fill:#f4f4f4,stroke:#666,stroke-dasharray:5 3,color:#111
+    classDef human fill:#fff3cd,stroke:#8a6d1d,color:#111

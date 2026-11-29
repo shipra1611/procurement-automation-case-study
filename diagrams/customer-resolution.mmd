@@ -1,0 +1,34 @@
+flowchart TB
+    accTitle: Customer Master resolution
+    accDescr: A shadow-mode resolver tries punch history, location evidence and a manual directory, otherwise it holds the PO with a reason.
+
+    PO["PO location facts<br/>site code, location key, postal code,<br/>tax ID, shipping address"]
+
+    subgraph SHADOW["Python resolver in shadow mode"]
+        R1["1. Team punch history<br/>clear recent majority?"]
+        R2["2. Postal code, tax ID and address<br/>(skipped for some channels)"]
+        R3["3. Broader history and<br/>site-name rules"]
+        R4["4. Manual directory<br/>entry exists?"]
+        HOLD["Hold with a reason<br/>for a person"]
+        OUT["Customer, rule, confidence<br/>and explanation"]
+    end
+
+    RES[("Shadow result table<br/>no live consumer")]
+    SCORE["Scorecard against<br/>customers actually used"]
+    DIR[("Manual customer directory")]
+    LIVE["Live Flow A and Flow B<br/>customer lookup"]
+
+    PO --> R1
+    R1 -->|yes| OUT
+    R1 -->|no| R2
+    R2 -->|resolved| OUT
+    R2 -->|no| R3
+    R3 -->|resolved| OUT
+    R3 -->|no| R4
+    R4 -->|yes| OUT
+    R4 -->|no| HOLD
+    OUT --> RES
+    HOLD --> RES
+    RES --> SCORE
+    DIR -.-> R4
+    DIR ==>|"current production path"| LIVE

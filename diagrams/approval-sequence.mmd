@@ -1,0 +1,31 @@
+sequenceDiagram
+    accTitle: Human approval sequence for Flow B
+    accDescr: A PO is emailed once with a token, confirmed by a person, punched through the API and checked after order sync.
+    autonumber
+    participant S as Validation snapshot
+    participant N as Notify job
+    participant T as Token store
+    actor A as Approver
+    participant V as Approval service
+    participant E as EasyEcom API (external)
+
+    N->>S: Read recent validated POs
+    N->>T: Exclude POs that already have a token
+    N->>T: Create PENDING token
+    N->>A: Email checks with Punch and Reject links
+    A->>V: Open link
+    V-->>A: Confirmation page (nothing changes yet)
+    A->>V: Confirm
+    V->>T: Look up token
+    alt Token already PUNCHED
+        V-->>A: Already resolved, no action taken
+    else Confirmed Punch
+        V->>S: Read lines, zone, warehouse and customer
+        V->>E: Create order with pre-tax unit cost
+        E-->>V: Order accepted
+        V->>T: Mark PUNCHED
+        V-->>A: Email all recipients the result and who punched
+    else Confirmed Reject
+        V->>T: Mark rejected
+    end
+    Note over E,N: Later, scheduled jobs sync orders and compare quantities and line items

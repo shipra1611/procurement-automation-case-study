@@ -1,0 +1,44 @@
+flowchart TB
+    accTitle: Flow A architecture
+    accDescr: Flow A compares quick-commerce purchase orders with orders punched manually in EasyEcom and emails exceptions.
+
+    QC["Blinkit, Zepto,<br/>Swiggy Instamart, BigBasket"]:::external
+    PUNCH(["Operations team<br/>punches by hand"]):::human
+    ING["Channel ingestion"]
+    EE["EasyEcom"]:::external
+
+    subgraph SF["Snowflake"]
+        EXPECTED[("Expected lines<br/>what the channel ordered")]
+        PUNCHED[("Punched lines<br/>API copy first,<br/>pipeline copy as fallback")]
+        MAP[("Dated SKU mapper")]
+        CMP["Expected vs punched<br/>comparison"]
+        VALID["Validation of new POs"]
+    end
+
+    subgraph MAIL["Notification jobs, with logs that suppress repeats"]
+        M2["Mismatch"]
+        M3["Not punched"]
+        M1["Exceptions"]
+        M4["All-PO summary"]
+    end
+
+    INBOX(["Operations inbox"]):::human
+
+    QC --> ING --> EXPECTED
+    PUNCH --> EE -->|"order sync"| PUNCHED
+    EXPECTED --> CMP
+    PUNCHED --> CMP
+    PUNCHED --> VALID
+    MAP --> CMP
+    MAP --> VALID
+    CMP --> M2
+    CMP --> M3
+    VALID --> M1
+    VALID --> M4
+    M2 --> INBOX
+    M3 --> INBOX
+    M1 --> INBOX
+    M4 --> INBOX
+
+    classDef external fill:#f4f4f4,stroke:#666,stroke-dasharray:5 3,color:#111
+    classDef human fill:#fff3cd,stroke:#8a6d1d,color:#111

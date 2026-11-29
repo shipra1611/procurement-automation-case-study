@@ -1,0 +1,29 @@
+flowchart TB
+    accTitle: Amended PO workflow
+    accDescr: Revised purchase orders are versioned, filtered, validated and approved before punching.
+
+    SRC["Revised PO emails<br/>and channel portals"]:::external
+    SCRIPT["Scripted ingestion<br/>twice a day"]
+    WATCH["Warehouse tasks for one channel<br/>save baseline, watch for changes"]
+    VER[("Versioned amended PO lines<br/>version 0 = baseline")]
+    DIFF{"Compare with<br/>prior version"}
+    SKIP["Skip<br/>expiry date only"]
+    BASE["Baseline only<br/>never emailed or punched"]
+    LIVE["Amended validation<br/>live view"]
+    SNAP[("Amended validation snapshot")]
+    NOTIFY["Amended notify job<br/>Ready or Exceptions"]
+    OPS(["Approver"]):::human
+    SVC["Approval pages"]
+    EE["EasyEcom API"]:::external
+
+    SRC --> SCRIPT --> VER
+    SRC --> WATCH --> VER
+    VER -->|"version 0"| BASE
+    VER -->|"later versions"| DIFF
+    DIFF -->|"only expiry changed"| SKIP
+    DIFF -->|"price, MRP, quantity<br/>or other change"| LIVE
+    LIVE --> SNAP --> NOTIFY -->|email| OPS
+    OPS -->|"confirm"| SVC -->|"punch whole PO"| EE
+
+    classDef external fill:#f4f4f4,stroke:#666,stroke-dasharray:5 3,color:#111
+    classDef human fill:#fff3cd,stroke:#8a6d1d,color:#111
